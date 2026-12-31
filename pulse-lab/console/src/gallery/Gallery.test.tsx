@@ -5,18 +5,39 @@ import { render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import Gallery from "./Gallery";
 import { forceStates } from "./forceStates";
-import { colorGroups, toHex } from "./tokens";
+import { colorGroups, toHex } from "./tokenValues";
 
 it("shows every section in the Dark, Light and Retro themes", () => {
   render(<Gallery />);
   const sections = screen.getAllByRole("region");
   expect(sections.map(section => section.getAttribute("aria-label")))
-    .toEqual(["Color", "Type scale", "Spacing", "Radii", "Buttons"]);
+    .toEqual(["Color", "Type scale", "Spacing", "Radii", "Buttons", "Fields", "Badges and chips", "Panels", "Skeletons", "Toasts", "Icons"]);
   for (const section of sections) {
     const columns = within(section).getAllByRole("group");
     expect(columns.map(column => [column.getAttribute("aria-label"), column.dataset.theme]))
       .toEqual([["Dark", "nvidia"], ["Light", "nvidia-light"], ["Retro", "nvidia-retro"]]);
   }
+});
+
+it("links to every section from the sidebar", () => {
+  render(<Gallery />);
+  const links = within(screen.getByRole("navigation", { name: "Gallery sections" })).getAllByRole("link");
+  expect(links.map(link => link.getAttribute("href")))
+    .toEqual(screen.getAllByRole("region").map(section => `#${section.id}`));
+});
+
+it("shows each icon once in every theme", () => {
+  render(<Gallery />);
+  for (const column of within(screen.getByRole("region", { name: "Icons" })).getAllByRole("group")) {
+    const icons = within(column).getAllByRole("listitem");
+    expect(new Set(icons.map(icon => icon.textContent)).size).toBe(icons.length);
+    for (const icon of icons) expect(icon.querySelector("path")).toHaveAttribute("d");
+  }
+});
+
+it("announces nothing to screen readers", () => {
+  const { container } = render(<Gallery />);
+  expect(container.querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
 });
 
 it("reads the color tokens from tokens.css", () => {
